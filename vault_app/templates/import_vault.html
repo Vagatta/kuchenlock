@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h2 class="mb-3">Importar bóveda</h2>
+  <form method="post" enctype="multipart/form-data" class="card p-3">
+    <div class="mb-3">
+      <label for="vault_file" class="form-label">Archivo de bóveda (.kdbx)</label>
+      <input type="file" id="vault_file" name="vault_file" class="form-control" accept=".kdbx" required>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary me-2">Importar</button>
+      <a href="{{ url_for('vault_view') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}

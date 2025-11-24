@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h2 class="mb-3">Recuperar bóveda</h2>
+
+  <div class="alert alert-warning" role="alert">
+    Esta pantalla te permite restablecer la contraseña maestra de dos maneras:
+    <ul class="mb-0 mt-2">
+      <li><strong>Con tu código de recovery kit</strong> (método recomendado).</li>
+      <li><strong>Con tu pregunta de seguridad y email</strong>, si configuraste esos datos al crear la bóveda.</li>
+    </ul>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="card p-3 mb-3">
+    <input type="hidden" name="mode" value="code">
+    <div class="mb-3">
+      <label for="recovery_code" class="form-label">Código de recuperación</label>
+      <textarea id="recovery_code" name="recovery_code" rows="3" class="form-control" required></textarea>
+      <div class="form-text">
+        Copia aquí el código exactamente como aparece en el archivo TXT de tu recovery kit.
+      </div>
+    </div>
+
+    <hr>
+
+    <div class="mb-3">
+      <label for="new_master_password" class="form-label">Nueva contraseña maestra</label>
+      <div class="input-with-icon w-100">
+        <input type="password" id="new_master_password" name="new_master_password" autocomplete="off" class="form-control" required>
+        <button type="button" id="toggle-recovery-new-btn" class="icon-button" onclick="toggleRecoveryPassword('new_master_password', 'toggle-recovery-new-btn')" aria-label="Mostrar u ocultar contraseña">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="new_master_password_confirm" class="form-label">Confirmar nueva contraseña maestra</label>
+      <div class="input-with-icon w-100">
+        <input type="password" id="new_master_password_confirm" name="new_master_password_confirm" autocomplete="off" class="form-control" required>
+        <button type="button" id="toggle-recovery-confirm-btn" class="icon-button" onclick="toggleRecoveryPassword('new_master_password_confirm', 'toggle-recovery-confirm-btn')" aria-label="Mostrar u ocultar contraseña">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <button type="button" class="btn btn-link p-0" onclick="toggleRecoveryKeyfile()">
+        <i class="bi bi-key me-1"></i> Usar nuevo keyfile (opcional)
+      </button>
+    </div>
+    <div class="mb-3">
+      <a href="{{ url_for('generate_keyfile_kit') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-shield-lock me-1"></i> Generar keyfile + guía (.zip)
+      </a>
+      <div class="form-text">
+        Descarga un nuevo keyfile aleatorio y un TXT de instrucciones para usarlo como segundo factor
+        al recuperar la bóveda. Extrae el ZIP y selecciona el archivo .key en el campo de keyfile.
+      </div>
+    </div>
+    <div class="mb-3 d-none" id="recovery-keyfile-wrapper">
+      <label for="keyfile" class="form-label">Nuevo keyfile (opcional)</label>
+      <input type="file" id="keyfile" name="keyfile" class="form-control">
+      <div class="form-text">
+        Si quieres aprovechar para añadir o cambiar el keyfile como segundo factor, selecciónalo aquí.
+        A partir de ahora, para abrir la bóveda necesitarás la nueva contraseña maestra y este keyfile.
+      </div>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Restablecer contraseña</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary ms-2">Cancelar</a>
+    </div>
+  </form>
+
+  {% if recovery_question %}
+  <form method="post" enctype="multipart/form-data" class="card p-3">
+    <input type="hidden" name="mode" value="sq">
+
+    <h5 class="mb-3 recovery-sq-title">Recuperar con pregunta de seguridad</h5>
+
+    <div class="mb-2">
+      <p class="form-text mb-1">
+        Introduce el <strong>email de recuperación</strong> y responde a la siguiente pregunta exactamente como
+        la configuraste al crear la bóveda.
+      </p>
+    </div>
+
+    <div class="mb-3">
+      <label for="recovery_email" class="form-label">Email de recuperación</label>
+      <input
+        type="email"
+        id="recovery_email"
+        name="recovery_email"
+        class="form-control"
+        autocomplete="off"
+      >
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Pregunta de seguridad</label>
+      <p class="form-text mb-1"><strong>{{ recovery_question }}</strong></p>
+      <input
+        type="text"
+        id="security_answer"
+        name="security_answer"
+        class="form-control"
+        autocomplete="off"
+      >
+    </div>
+
+    <div class="mb-3">
+      <label for="new_master_password_sq" class="form-label">Nueva contraseña maestra</label>
+      <input
+        type="password"
+        id="new_master_password_sq"
+        name="new_master_password_sq"
+        class="form-control"
+        autocomplete="off"
+        required
+      >
+    </div>
+
+    <div class="mb-3">
+      <label for="new_master_password_confirm_sq" class="form-label">Confirmar nueva contraseña maestra</label>
+      <input
+        type="password"
+        id="new_master_password_confirm_sq"
+        name="new_master_password_confirm_sq"
+        class="form-control"
+        autocomplete="off"
+        required
+      >
+    </div>
+
+    <div class="mb-3">
+      <label for="keyfile_sq" class="form-label">Nuevo keyfile (opcional)</label>
+      <input type="file" id="keyfile_sq" name="keyfile_sq" class="form-control">
+      <div class="form-text">
+        Si quieres aprovechar para añadir o cambiar el keyfile como segundo factor, selecciónalo aquí.
+      </div>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Restablecer con pregunta de seguridad</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary ms-2">Cancelar</a>
+    </div>
+  </form>
+  {% else %}
+    <div class="card p-3">
+      <p class="mb-0 form-text">
+        Esta bóveda no tiene configurada ninguna pregunta de seguridad. Solo puedes recuperarla mediante el
+        <strong>código de recovery kit</strong> que generaste anteriormente.
+      </p>
+    </div>
+  {% endif %}
+
+  <script>
+    function toggleRecoveryKeyfile() {
+      var wrapper = document.getElementById("recovery-keyfile-wrapper");
+      if (!wrapper) return;
+      if (wrapper.classList.contains("d-none")) {
+        wrapper.classList.remove("d-none");
+      } else {
+        wrapper.classList.add("d-none");
+      }
+    }
+
+    function toggleRecoveryPassword(inputId, btnId) {
+      var input = document.getElementById(inputId);
+      if (!input) return;
+      var btn = document.getElementById(btnId);
+      if (input.type === "password") {
+        input.type = "text";
+        if (btn) {
+          var icon = btn.querySelector("i");
+          if (icon) {
+            icon.className = "bi bi-eye-slash";
+          }
+        }
+      } else {
+        input.type = "password";
+        if (btn) {
+          var icon2 = btn.querySelector("i");
+          if (icon2) {
+            icon2.className = "bi bi-eye";
+          }
+        }
+      }
+    }
+  </script>
+{% endblock %}

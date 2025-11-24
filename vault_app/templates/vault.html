@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <a href="{{ url_for('download_vault') }}" class="btn btn-outline-secondary btn-sm">Descargar bóveda</a>
+      <a href="{{ url_for('import_vault') }}" class="btn btn-outline-secondary btn-sm">Importar bóveda</a>
+      <a href="{{ url_for('import_csv') }}" class="btn btn-outline-secondary btn-sm">Importar CSV</a>
+      <a href="{{ url_for('vault_health') }}" class="btn btn-outline-secondary btn-sm">Salud bóveda</a>
+      <a href="{{ url_for('download_recovery_kit') }}" class="btn btn-outline-secondary btn-sm">Recovery kit</a>
+      <button type="button" id="presentation-toggle-btn" class="btn btn-outline-secondary btn-sm" onclick="togglePresentationMode(this)">
+        <i class="bi bi-eye-slash me-1"></i> Modo presentación
+      </button>
+    </div>
+    <a href="{{ url_for('new_entry') }}" class="btn btn-primary btn-sm mt-2 mt-sm-0">Nueva entrada</a>
+  </div>
+
+  {% if entries %}
+    <div>
+      <div class="row mb-3 g-2">
+        <div class="col-md-5">
+          <input type="text" id="search-input" class="form-control" placeholder="Buscar por servicio, usuario o URL...">
+        </div>
+        <div class="col-md-3">
+          <select id="tag-filter" class="form-select">
+            <option value="">Todas las etiquetas</option>
+            {% if all_tags %}
+              {% for tag in all_tags %}
+                <option value="{{ tag }}">{{ tag }}</option>
+              {% endfor %}
+            {% endif %}
+          </select>
+        </div>
+        <div class="col-md-3 d-flex align-items-center justify-content-start gap-3">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="favorites-only">
+            <label class="form-check-label" for="favorites-only">Mostrar solo favoritos</label>
+          </div>
+          <div class="form-check form-switch ms-2">
+            <input class="form-check-input" type="checkbox" id="compact-mode">
+            <label class="form-check-label small" for="compact-mode">Modo compacto</label>
+          </div>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table id="entries-table" class="table table-striped table-bordered align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th class="sortable" onclick="sortTable(0)">Servicio</th>
+            <th class="sortable" onclick="sortTable(1)">Usuario</th>
+            <th class="sortable" onclick="sortTable(2)">URL</th>
+            <th>Contraseña</th>
+            <th class="sortable" onclick="sortTable(4)">Notas</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for entry in entries %}
+          <tr
+            data-tags="{% if entry.tags %}{{ entry.tags|join(' ') }}{% endif %}"
+            data-favorite="{{ 'true' if entry.favorite else 'false' }}"
+            data-duplicate="{{ 'true' if entry.is_duplicate else 'false' }}"
+            data-reused="{{ 'true' if entry.password_reused else 'false' }}"
+            data-nopassword="{{ 'true' if entry.no_password_only else 'false' }}"
+            data-weak="{{ 'true' if entry.password_weak else 'false' }}"
+          >
+            <td>
+              <div class="d-flex align-items-center gap-2 entry-main-row">
+                <span>
+                  {{ entry.service_name }}
+                  {% if entry.is_duplicate %}
+                    <span class="dup-pill ms-2" title="Esta entrada parece duplicada (mismo servicio/usuario o URL).">
+                      <i class="bi bi-exclamation-triangle-fill me-1"></i>Duplicado
+                    </span>
+                  {% endif %}
+                </span>
+                {% if entry.tags %}
+                  <span class="small text-muted">
+                    {% for tag in entry.tags %}
+                      <span class="tag-pill me-1">{{ tag }}</span>
+                    {% endfor %}
+                  </span>
+                {% endif %}
+              </div>
+            </td>
+            <td>{{ entry.username }}</td>
+            <td>
+              {% if entry.url %}
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                  <a href="{{ entry.url }}" target="_blank" rel="noopener noreferrer">{{ entry.url }}</a>
+                  <button type="button" class="btn btn-outline-secondary btn-sm open-copy-btn" onclick="openAndCopy('{{ entry.id }}', '{{ entry.url }}')" aria-label="Abrir URL y copiar contraseña">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Abrir + copiar
+                  </button>
+                </div>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>
+              {% set extra_key = entry.custom_fields.keys()|list|first if entry.custom_fields else None %}
+              {% set extra_value = entry.custom_fields.values()|list|first if entry.custom_fields else None %}
+              {% set secret_value = entry.password if entry.password else extra_value %}
+              {% if not secret_value %}
+                {% set secret_value = '' %}
+              {% endif %}
+              <div class="d-flex align-items-center justify-content-between gap-2 password-row">
+                <div>
+                  {% if not entry.password and extra_key %}
+                    <span class="extra-label me-1">{{ extra_key }}:</span>
+                  {% endif %}
+                  <span id="pwd-{{ entry.id }}" data-value="{{ secret_value }}" data-visible="false">&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;</span>
+                  {% if entry.password_reused %}
+                    <span class="reuse-pill ms-2" title="Esta contraseña se usa en {{ entry.reuse_count }} entradas.">
+                      <i class="bi bi-arrow-repeat me-1"></i>Reutilizada
+                    </span>
+                  {% endif %}
+                </div>
+                <div class="d-flex flex-nowrap ms-auto">
+                  <button type="button" class="btn btn-outline-secondary btn-sm" onclick="togglePassword('{{ entry.id }}', this)" aria-label="Mostrar u ocultar contraseña">
+                    <i class="bi bi-eye me-1"></i> Mostrar
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="copyPassword('{{ entry.id }}')" aria-label="Copiar contraseña">
+                    <i class="bi bi-clipboard me-1"></i> Copiar
+                  </button>
+                </div>
+              </div>
+            </td>
+            <td>{{ entry.notes }}</td>
+            <td class="text-nowrap">
+              <form method="post" action="{{ url_for('toggle_favorite', entry_id=entry.id) }}" class="d-inline me-1">
+                <button type="submit" class="btn btn-sm btn-icon btn-icon-fav" aria-label="Marcar como favorito">
+                  <i class="bi {% if entry.favorite %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                </button>
+              </form>
+              <a href="{{ url_for('edit_entry', entry_id=entry.id) }}" class="btn btn-sm btn-icon btn-icon-edit me-1" aria-label="Editar entrada">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <form
+                method="post"
+                action="{{ url_for('delete_entry', entry_id=entry.id) }}"
+                class="d-inline"
+                data-service="{{ entry.service_name }}"
+                onsubmit="return confirmDelete(this);"
+              >
+                <button type="submit" class="btn btn-sm btn-icon btn-icon-delete" aria-label="Eliminar entrada">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+              <button type="button" class="btn btn-sm btn-icon btn-icon-info ms-1" onclick="toggleDetails(this)" aria-label="Mostrar detalles">
+                <i class="bi bi-info-circle"></i>
+              </button>
+            </td>
+          </tr>
+          <tr class="details-row d-none">
+            <td colspan="6">
+              <div class="small text-muted">
+                {% if entry.notes %}
+                  <div class="mb-1"><strong>Notas:</strong> {{ entry.notes }}</div>
+                {% endif %}
+                {% if entry.custom_fields %}
+                  {% set extra_key = entry.custom_fields.keys()|list|first %}
+                  {% set extra_value = entry.custom_fields.values()|list|first %}
+                  <div class="mb-1">
+                    <strong>{{ extra_key }}:</strong>
+                    <span class="ms-1">••••••••</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm ms-1" onclick="copyExtra('{{ entry.id }}', '{{ extra_value }}')">Copiar</button>
+                  </div>
+                {% endif %}
+                {% if entry.tags %}
+                  <div class="mb-1">
+                    <strong>Etiquetas:</strong>
+                    {% for tag in entry.tags %}
+                      <span class="tag-pill ms-1">{{ tag }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  {% else %}
+    <p>No hay entradas todavía.</p>
+  {% endif %}
+
+  <script>
+    var PRESENTATION_MODE = false;
+    var FILTER_MODE = "{{ filter_mode }}";
+
+    function confirmDelete(form) {
+      var name = (form && form.dataset && form.dataset.service) || "esta entrada";
+      return window.confirm(
+        'Vas a eliminar la entrada para "' +
+          name +
+          '". Esta acción no se puede deshacer.\n\n¿Quieres continuar?'
+      );
+    }
+
+    function togglePassword(id, button) {
+      var elem = document.getElementById("pwd-" + id);
+      if (!elem) {
+        return;
+      }
+      if (elem.dataset.visible === "false") {
+        elem.textContent = elem.dataset.value;
+        elem.dataset.visible = "true";
+        if (button) {
+          button.innerHTML = '<i class="bi bi-eye-slash me-1"></i> Ocultar';
+        }
+      } else {
+        elem.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+        elem.dataset.visible = "false";
+        if (button) {
+          button.innerHTML = '<i class="bi bi-eye me-1"></i> Mostrar';
+        }
+      }
+    }
+
+    async function openAndCopy(id, url) {
+      if (!url) return;
+      // Intentar copiar primero la contraseña/campo extra asociado
+      try {
+        await copyPassword(id);
+      } catch (e) {
+        // ignorar errores de copiado, pero seguir abriendo la URL
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function toggleDetails(button) {
+      var row = button.closest("tr");
+      if (!row) return;
+      var details = row.nextElementSibling;
+      if (!details || !details.classList.contains("details-row")) return;
+      var isHidden = details.classList.contains("d-none");
+      if (isHidden) {
+        details.classList.remove("d-none");
+      } else {
+        details.classList.add("d-none");
+      }
+    }
+
+    function copyExtra(id, value) {
+      if (!value) return;
+      navigator.clipboard
+        .writeText(value)
+        .then(function () {
+          if (window.showToast) {
+            showToast("success", "Valor copiado al portapapeles.");
+          }
+        })
+        .catch(function () {});
+    }
+
+    async function copyPassword(id) {
+      var elem = document.getElementById("pwd-" + id);
+      if (!elem) {
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(elem.dataset.value);
+        if (window.showToast) {
+          showToast("success", "Contraseña copiada al portapapeles.");
+        } else {
+          alert("Contraseña copiada al portapapeles.");
+        }
+      } catch (e) {
+        if (window.showToast) {
+          showToast("error", "No se pudo copiar la contraseña.");
+        } else {
+          alert("No se pudo copiar la contraseña.");
+        }
+      }
+    }
+
+    function togglePresentationMode(button) {
+      PRESENTATION_MODE = !PRESENTATION_MODE;
+
+      var rows = document.querySelectorAll("#entries-table tbody tr");
+      rows.forEach(function (row) {
+        var secretSpan = row.querySelector('[id^="pwd-"]');
+        if (secretSpan) {
+          secretSpan.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022";
+          secretSpan.dataset.visible = "false";
+        }
+
+        var reuse = row.querySelector(".reuse-pill");
+        if (reuse) {
+          reuse.style.display = PRESENTATION_MODE ? "none" : "inline-flex";
+        }
+      });
+
+      // Deshabilitar / habilitar botones "Mostrar" mientras el modo presentación esté activo
+      var showButtons = document.querySelectorAll('#entries-table button[onclick^="togglePassword"]');
+      showButtons.forEach(function (btn) {
+        btn.disabled = PRESENTATION_MODE;
+      });
+
+      if (button) {
+        if (PRESENTATION_MODE) {
+          button.innerHTML = '<i class="bi bi-eye me-1"></i> Salir modo presentación';
+        } else {
+          button.innerHTML = '<i class="bi bi-eye-slash me-1"></i> Modo presentación';
+        }
+      }
+    }
+
+    function applyFilters() {
+      var table = document.getElementById("entries-table");
+      if (!table) return;
+      var tbody = table.tBodies[0];
+      var rows = tbody.querySelectorAll("tr");
+
+      var searchInput = document.getElementById("search-input");
+      var tagSelect = document.getElementById("tag-filter");
+      var favCheckbox = document.getElementById("favorites-only");
+
+      var q = (searchInput && searchInput.value ? searchInput.value : "").toLowerCase();
+      var selectedTag = (tagSelect && tagSelect.value ? tagSelect.value : "").toLowerCase();
+      var onlyFav = !!(favCheckbox && favCheckbox.checked);
+
+      rows.forEach(function (row) {
+        // Las filas de detalle siguen el estado de la fila principal
+        if (row.classList.contains("details-row")) {
+          var mainRow = row.previousElementSibling;
+          if (mainRow && mainRow.style.display === "none") {
+            row.style.display = "none";
+          } else {
+            row.style.display = "";
+          }
+          return;
+        }
+
+        var cells = row.querySelectorAll("td");
+        if (cells.length < 3) return;
+
+        var service = cells[0].textContent.toLowerCase();
+        var user = cells[1].textContent.toLowerCase();
+        var url = cells[2].textContent.toLowerCase();
+
+        var matchText = !q || service.includes(q) || user.includes(q) || url.includes(q);
+
+        var rowTags = (row.dataset.tags || "").toLowerCase();
+        var matchTag = !selectedTag || rowTags.indexOf(selectedTag) !== -1;
+
+        var rowFav = row.dataset.favorite === "true";
+        var matchFav = !onlyFav || rowFav;
+
+        var isDup = row.dataset.duplicate === "true";
+        var isReused = row.dataset.reused === "true";
+        var isNoPassword = row.dataset.nopassword === "true";
+        var isWeak = row.dataset.weak === "true";
+
+        var visible = matchText && matchTag && matchFav;
+
+        if (FILTER_MODE === "duplicates" && !isDup) {
+          visible = false;
+        }
+        if (FILTER_MODE === "reused" && !isReused) {
+          visible = false;
+        }
+        if (FILTER_MODE === "nopassword" && !isNoPassword) {
+          visible = false;
+        }
+        if (FILTER_MODE === "weak" && !isWeak) {
+          visible = false;
+        }
+        row.style.display = visible ? "" : "none";
+      });
+    }
+
+    function sortTable(colIndex) {
+      var table = document.getElementById("entries-table");
+      if (!table) return;
+      var tbody = table.tBodies[0];
+      var rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+      var headers = table.querySelectorAll("th");
+      var header = headers[colIndex];
+      var currentOrder = header.getAttribute("data-order") || "asc";
+      var newOrder = currentOrder === "asc" ? "desc" : "asc";
+      headers.forEach(function (h) { h.removeAttribute("data-order"); });
+      header.setAttribute("data-order", newOrder);
+
+      rows.sort(function (a, b) {
+        var aText = (a.querySelectorAll("td")[colIndex] || {}).textContent || "";
+        var bText = (b.querySelectorAll("td")[colIndex] || {}).textContent || "";
+        aText = aText.trim().toLowerCase();
+        bText = bText.trim().toLowerCase();
+        if (aText === bText) return 0;
+        if (newOrder === "asc") {
+          return aText < bText ? -1 : 1;
+        }
+        return aText > bText ? -1 : 1;
+      });
+
+      rows.forEach(function (row) { tbody.appendChild(row); });
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      var searchInput = document.getElementById("search-input");
+      if (searchInput) {
+        searchInput.addEventListener("input", function () {
+          applyFilters();
+        });
+      }
+
+      var tagSelect = document.getElementById("tag-filter");
+      if (tagSelect) {
+        tagSelect.addEventListener("change", applyFilters);
+      }
+
+      var favCheckbox = document.getElementById("favorites-only");
+      if (favCheckbox) {
+        favCheckbox.addEventListener("change", applyFilters);
+      }
+
+      var compactToggle = document.getElementById("compact-mode");
+      if (compactToggle) {
+        try {
+          var compactPref = localStorage.getItem("kuchenlock_compact_mode");
+          if (compactPref === "true") {
+            compactToggle.checked = true;
+            document.body.classList.add("compact-mode");
+          }
+        } catch (e) {}
+
+        compactToggle.addEventListener("change", function () {
+          document.body.classList.toggle("compact-mode", compactToggle.checked);
+          try {
+            localStorage.setItem("kuchenlock_compact_mode", compactToggle.checked ? "true" : "false");
+          } catch (e) {}
+        });
+      }
+
+      // Atajos de teclado en /vault
+      document.addEventListener("keydown", function (e) {
+        // Ctrl+N: nueva entrada
+        if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === "n" || e.key === "N")) {
+          e.preventDefault();
+          window.location.href = "{{ url_for('new_entry') }}";
+          return;
+        }
+
+        // Ctrl+F: foco en buscador
+        if (e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === "f" || e.key === "F")) {
+          if (searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+            searchInput.select();
+          }
+          return;
+        }
+
+        // Esc: limpiar búsqueda si hay texto
+        if (e.key === "Escape") {
+          if (searchInput && searchInput.value) {
+            searchInput.value = "";
+            applyFilters();
+          }
+        }
+      });
+
+      // Filtros iniciales (por ejemplo, al venir de /vault?filter=weak)
+      applyFilters();
+    });
+  </script>
+{% endblock %}

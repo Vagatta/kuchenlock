@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h2 class="mb-3">{{ 'Editar entrada' if is_edit else 'Nueva entrada' }}</h2>
+  <form method="post" autocomplete="off" class="card p-3">
+    <div class="mb-3">
+      <label for="service_name" class="form-label">Servicio</label>
+      <input type="text" id="service_name" name="service_name" required class="form-control" value="{{ entry.service_name if entry else '' }}">
+    </div>
+    <div class="mb-3">
+      <label for="username" class="form-label">Usuario</label>
+      <input type="text" id="username" name="username" class="form-control" value="{{ entry.username if entry else '' }}">
+    </div>
+    <div class="mb-3">
+      <label for="password" class="form-label">Contraseña</label>
+      <div class="d-flex gap-2">
+        <div class="input-with-icon flex-grow-1">
+          <input type="password" id="password" name="password" autocomplete="off" class="form-control" value="{{ entry.password if entry else '' }}">
+          <button type="button" id="toggle-entry-btn" class="icon-button" onclick="toggleEntryPassword()" aria-label="Mostrar u ocultar contraseña">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+        <button type="button" class="btn btn-outline-secondary" onclick="generatePassword()" aria-label="Generar contraseña segura">
+          <i class="bi bi-shuffle me-1"></i> Generar
+        </button>
+      </div>
+      <div id="password-strength" class="form-text mt-1"></div>
+    </div>
+    <div class="mb-3">
+      <label for="url" class="form-label">URL</label>
+      <input type="url" id="url" name="url" class="form-control" value="{{ entry.url if entry else '' }}">
+    </div>
+    <div class="mb-3">
+      <label for="notes" class="form-label">Notas</label>
+      <textarea id="notes" name="notes" rows="5" class="form-control">{{ entry.notes if entry else '' }}</textarea>
+    </div>
+    <div class="mb-3">
+      <label for="tags" class="form-label">Etiquetas</label>
+      <input
+        type="text"
+        id="tags"
+        name="tags"
+        class="form-control"
+        placeholder="Trabajo, Personal, Bancos"
+        value="{% if entry and entry.tags %}{{ entry.tags|join(', ') }}{% endif %}"
+      >
+      <div class="form-text">Separa las etiquetas con comas. Ejemplo: Trabajo, Personal, Bancos</div>
+    </div>
+
+    <div class="form-check mb-3">
+      <input class="form-check-input" type="checkbox" id="favorite" name="favorite" {% if entry and entry.favorite %}checked{% endif %}>
+      <label class="form-check-label" for="favorite">Marcar como favorito</label>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label mb-1">Campo extra (opcional)</label>
+      <div class="row g-2">
+        <div class="col-5">
+          <input
+            type="text"
+            class="form-control"
+            name="custom_key"
+            placeholder="Nombre (ej. PIN cajero)"
+            value="{% if entry and entry.custom_fields %}{% for ck, cv in entry.custom_fields.items() %}{% if loop.first %}{{ ck }}{% endif %}{% endfor %}{% endif %}"
+          >
+        </div>
+        <div class="col-7">
+          <input
+            type="text"
+            class="form-control"
+            name="custom_value"
+            placeholder="Valor"
+            value="{% if entry and entry.custom_fields %}{% for ck, cv in entry.custom_fields.items() %}{% if loop.first %}{{ cv }}{% endif %}{% endfor %}{% endif %}"
+          >
+        </div>
+      </div>
+      <div class="form-text">Un dato adicional asociado a esta entrada (PIN, respuesta secreta, número de cliente, etc.).</div>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary me-2">{{ 'Guardar cambios' if is_edit else 'Guardar' }}</button>
+      <a href="{{ url_for('vault_view') }}" class="btn btn-secondary">Cancelar</a>
+    </div>
+  </form>
+
+  <script>
+    function toggleEntryPassword() {
+      var input = document.getElementById("password");
+      if (!input) {
+        return;
+      }
+      var btn = document.getElementById("toggle-entry-btn");
+      if (input.type === "password") {
+        input.type = "text";
+        if (btn) {
+          var icon = btn.querySelector("i");
+          if (icon) {
+            icon.className = "bi bi-eye-slash";
+          }
+        }
+      } else {
+        input.type = "password";
+        if (btn) {
+          var icon2 = btn.querySelector("i");
+          if (icon2) {
+            icon2.className = "bi bi-eye";
+          }
+        }
+      }
+      updatePasswordStrength();
+    }
+
+    function generatePassword() {
+      var length = 16;
+      var lowercase = "abcdefghijklmnopqrstuvwxyz";
+      var uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      var digits = "0123456789";
+      var symbols = "!@#$%^&*()-_=+[]{};:,.<>/?";
+      var all = lowercase + uppercase + digits + symbols;
+
+      function randomChar(chars) {
+        return chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+
+      var pwd = "";
+      // garantizar al menos un carácter de cada tipo
+      pwd += randomChar(lowercase);
+      pwd += randomChar(uppercase);
+      pwd += randomChar(digits);
+      pwd += randomChar(symbols);
+      for (var i = pwd.length; i < length; i++) {
+        pwd += randomChar(all);
+      }
+
+      // mezclar caracteres
+      pwd = pwd.split("").sort(function () { return 0.5 - Math.random(); }).join("");
+
+      var input = document.getElementById("password");
+      if (input) {
+        input.value = pwd;
+      }
+      updatePasswordStrength();
+    }
+
+    function updatePasswordStrength() {
+      var input = document.getElementById("password");
+      var meter = document.getElementById("password-strength");
+      if (!input || !meter) {
+        return;
+      }
+      var value = input.value || "";
+      var score = 0;
+      if (value.length >= 8) score++;
+      if (value.length >= 12) score++;
+      if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
+      if (/[0-9]/.test(value)) score++;
+      if (/[^A-Za-z0-9]/.test(value)) score++;
+
+      var text = "";
+      var cls = "";
+      if (!value) {
+        text = "";
+      } else if (score <= 2) {
+        text = "Fuerza: Débil";
+        cls = "text-danger";
+      } else if (score === 3 || score === 4) {
+        text = "Fuerza: Media";
+        cls = "text-warning";
+      } else {
+        text = "Fuerza: Fuerte";
+        cls = "text-success";
+      }
+
+      meter.textContent = text;
+      meter.classList.remove("text-danger", "text-warning", "text-success");
+      if (cls) {
+        meter.classList.add(cls);
+      }
+    }
+    document.addEventListener("DOMContentLoaded", updatePasswordStrength);
+  </script>
+{% endblock %}

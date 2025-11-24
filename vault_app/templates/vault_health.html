@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <div class="card p-3 p-md-4 vault-health-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h2 class="mb-1">Salud de la bóveda</h2>
+        <p class="text-muted mb-0 small">Resumen rápido del estado actual de tus entradas.</p>
+      </div>
+    </div>
+
+    <div class="row gy-3 mb-4">
+      <div class="col-md-4">
+        <div class="health-metric">
+          <div class="health-metric-label">Total de entradas</div>
+          <div class="health-metric-value">{{ stats.total_entries }}</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="health-metric">
+          <div class="health-metric-label">Entradas que parecen duplicadas</div>
+          <div class="health-metric-value {% if stats.duplicate_entries %}text-warning{% else %}text-muted{% endif %}">
+            {{ stats.duplicate_entries }}
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="health-metric">
+          <div class="health-metric-label">Entradas con contraseñas reutilizadas</div>
+          <div class="health-metric-value {% if stats.reused_password_entries %}text-danger{% else %}text-muted{% endif %}">
+            {{ stats.reused_password_entries }}
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="health-metric">
+          <div class="health-metric-label">Entradas sin contraseña (solo campo extra)</div>
+          <div class="health-metric-value {% if stats.no_password_entries %}text-warning{% else %}text-muted{% endif %}">
+            {{ stats.no_password_entries }}
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="health-metric">
+          <div class="health-metric-label">Entradas con contraseñas débiles</div>
+          <div class="health-metric-value {% if stats.weak_password_entries %}text-danger{% else %}text-muted{% endif %}">
+            {{ stats.weak_password_entries }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a href="{{ url_for('vault_view') }}" class="btn btn-health btn-health-neutral btn-sm">
+        <i class="bi bi-box-arrow-left me-1"></i> Volver a la bóveda
+      </a>
+      <a href="{{ url_for('vault_view', filter='duplicates') }}" class="btn btn-health btn-health-warning btn-sm" {% if not stats.duplicate_entries %}disabled{% endif %}>
+        <i class="bi bi-exclamation-triangle-fill me-1"></i> Duplicados ({{ stats.duplicate_entries }})
+      </a>
+      <a href="{{ url_for('vault_view', filter='reused') }}" class="btn btn-health btn-health-danger btn-sm" {% if not stats.reused_password_entries %}disabled{% endif %}>
+        <i class="bi bi-arrow-repeat me-1"></i> Reutilizadas ({{ stats.reused_password_entries }})
+      </a>
+      <a href="{{ url_for('vault_view', filter='nopassword') }}" class="btn btn-health btn-health-warning btn-sm" {% if not stats.no_password_entries %}disabled{% endif %}>
+        <i class="bi bi-key me-1"></i> Sin contraseña ({{ stats.no_password_entries }})
+      </a>
+      <a href="{{ url_for('vault_view', filter='weak') }}" class="btn btn-health btn-health-danger btn-sm" {% if not stats.weak_password_entries %}disabled{% endif %}>
+        <i class="bi bi-shield-exclamation me-1"></i> Débiles ({{ stats.weak_password_entries }})
+      </a>
+    </div>
+
+    <p class="text-muted small mb-0">
+      Estos datos se calculan localmente a partir de las entradas actuales de la bóveda. No se envía ninguna información fuera de tu equipo.
+    </p>
+  </div>
+{% endblock %}

@@ -1,0 +1,21 @@
+# Entorno y compilados
+.venv/
+__pycache__/
+build/
+dist/
+
+# Bóvedas y configuración local sensibles
+vault_app/vault.kdbx
+vault_app/kuchen_local_config.py
+
+# Archivos temporales de Python / logs
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Otros archivos típicos a ignorar
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

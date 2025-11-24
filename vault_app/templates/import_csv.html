@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <h2 class="mb-3">Importar entradas desde CSV</h2>
+
+  {% if not preview %}
+    <div class="card p-3">
+      <p class="text-muted mb-3">
+        Sube un archivo CSV con una fila de cabecera y las columnas:
+        <code>service</code>, <code>username</code>, <code>password</code>, <code>url</code>, <code>notes</code>, <code>tags</code>.
+      </p>
+      <form method="post" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label for="csv_file" class="form-label">Archivo CSV</label>
+          <input type="file" id="csv_file" name="csv_file" class="form-control" accept=".csv,text/csv">
+          <div class="form-text">
+            Las etiquetas (tags) se separan por comas en la columna <code>tags</code>.
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" name="step" value="preview">Previsualizar</button>
+        <a href="{{ url_for('vault_view') }}" class="btn btn-secondary ms-2">Cancelar</a>
+      </form>
+    </div>
+  {% else %}
+    <div class="card p-3 mb-3">
+      <h3 class="h5 mb-3">Resumen de importación</h3>
+      <p class="mb-1">Filas totales en el CSV: <strong>{{ stats.total }}</strong></p>
+      <p class="mb-1">Entradas importables: <strong>{{ stats.imported }}</strong></p>
+      <p class="mb-3">Filas omitidas (vacías o incompletas): <strong>{{ stats.skipped }}</strong></p>
+
+      {% if sample_entries %}
+        <div class="table-responsive mb-3">
+          <table class="table table-sm table-striped align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Servicio</th>
+                <th>Usuario</th>
+                <th>URL</th>
+                <th>Etiquetas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for e in sample_entries %}
+                <tr>
+                  <td>{{ e.service_name }}</td>
+                  <td>{{ e.username }}</td>
+                  <td>{{ e.url }}</td>
+                  <td>{% if e.tags %}{{ e.tags|join(', ') }}{% else %}-{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if stats.imported > sample_entries|length %}
+          <p class="text-muted small mb-2">Mostrando solo las primeras {{ sample_entries|length }} entradas.</p>
+        {% endif %}
+      {% else %}
+        <p>No hay filas válidas para importar en este CSV.</p>
+      {% endif %}
+
+      <form method="post" class="mt-3">
+        <input type="hidden" name="confirm" value="1">
+        <input type="hidden" name="csv_data" value="{{ csv_data|e }}">
+        <button type="submit" class="btn btn-primary" {% if not stats.imported %}disabled{% endif %}>Importar ahora</button>
+        <a href="{{ url_for('import_csv') }}" class="btn btn-secondary ms-2">Subir otro archivo</a>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}

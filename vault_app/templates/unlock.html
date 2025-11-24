@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if not vault_exists %}
+    <h2 class="mb-3">Crear nueva bóveda</h2>
+    <form method="post" action="{{ url_for('create_vault') }}" enctype="multipart/form-data" autocomplete="off" class="card p-3 mb-3">
+      <div class="mb-3">
+        <label for="master_password" class="form-label">Contraseña maestra</label>
+        <div class="input-with-icon w-100">
+          <input type="password" id="master_password" name="master_password" required autocomplete="off" class="form-control">
+          <button type="button" id="toggle-master-btn" class="icon-button" onclick="toggleMasterPasswords()" aria-label="Mostrar u ocultar contraseña">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="master_password_confirm" class="form-label">Confirmar contraseña maestra</label>
+        <div class="input-with-icon w-100">
+          <input type="password" id="master_password_confirm" name="master_password_confirm" required autocomplete="off" class="form-control">
+          <button type="button" id="toggle-master-confirm-btn" class="icon-button" onclick="toggleMasterPasswords()" aria-label="Mostrar u ocultar contraseña">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <button type="button" class="btn btn-link p-0" onclick="toggleKeyfile('create')">
+          <i class="bi bi-key me-1"></i> Usar keyfile (opcional)
+        </button>
+      </div>
+      <div class="mb-3">
+        <a href="{{ url_for('generate_keyfile_kit') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-shield-lock me-1"></i> Generar keyfile + guía (.zip)
+        </a>
+        <div class="form-text">
+          Descarga un archivo keyfile aleatorio y un TXT con instrucciones para guardarlos en un pendrive u otro lugar seguro
+          antes de crear la bóveda.
+        </div>
+      </div>
+      <div class="mb-3 d-none" id="keyfile-wrapper-create">
+        <label for="keyfile" class="form-label">Keyfile</label>
+        <input type="file" id="keyfile" name="keyfile" class="form-control">
+        <div class="form-text">
+          Archivo opcional que se combina con la contraseña maestra como segundo factor.
+          Si lo usas ahora, más adelante <strong>siempre</strong> tendrás que subir este mismo archivo
+          para abrir la bóveda. Guárdalo en un lugar muy seguro (por ejemplo, un pendrive) y haz copia.
+          Si lo pierdes y no recuerdas la contraseña / keyfile correctos, la bóveda no se podrá recuperar.
+        </div>
+      </div>
+      <hr>
+      <div class="mb-2">
+        <p class="form-text mb-1">
+          Opcionalmente puedes configurar un <strong>email</strong> y una <strong>pregunta de seguridad</strong>
+          para ayudarte a recuperar la bóveda si pierdes la contraseña maestra y el recovery kit.
+        </p>
+      </div>
+      <div class="mb-3">
+        <label for="recovery_email" class="form-label">Email de recuperación (opcional)</label>
+        <input type="email" id="recovery_email" name="recovery_email" class="form-control" autocomplete="off">
+        <div class="form-text">
+          Se usará sólo localmente para verificar tu identidad al responder la pregunta de seguridad.
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="security_question" class="form-label">Pregunta de seguridad (opcional)</label>
+        <select id="security_question" name="security_question" class="form-select">
+          <option value="" selected>Selecciona una pregunta...</option>
+          <option value="¿Cuál es el segundo nombre de tu madre?">¿Cuál es el segundo nombre de tu madre?</option>
+          <option value="¿En qué ciudad naciste?">¿En qué ciudad naciste?</option>
+          <option value="¿Cuál era el nombre de tu primera mascota?">¿Cuál era el nombre de tu primera mascota?</option>
+          <option value="¿Cuál es el apellido de tu profesor favorito?">¿Cuál es el apellido de tu profesor favorito?</option>
+          <option value="¿Cuál es el nombre de la calle donde creciste?">¿Cuál es el nombre de la calle donde creciste?</option>
+          <option value="¿Cuál era el modelo de tu primer vehículo?">¿Cuál era el modelo de tu primer vehículo?</option>
+          <option value="¿Cuál es el nombre de tu mejor amigo de la infancia?">¿Cuál es el nombre de tu mejor amigo de la infancia?</option>
+          <option value="¿Cuál fue tu primer trabajo?">¿Cuál fue tu primer trabajo?</option>
+          <option value="¿Cuál era el nombre de tu escuela primaria?">¿Cuál era el nombre de tu escuela primaria?</option>
+          <option value="¿Cuál es el nombre de tu película favorita de la infancia?">¿Cuál es el nombre de tu película favorita de la infancia?</option>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label for="security_answer" class="form-label">Respuesta (opcional)</label>
+        <input type="text" id="security_answer" name="security_answer" class="form-control" autocomplete="off">
+        <div class="form-text">
+          Usa una respuesta difícil de adivinar (mejor una frase larga que sólo tú recuerdes).
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Crear bóveda</button>
+      </div>
+    </form>
+  {% else %}
+    <h2 class="mb-3">Desbloquear bóveda</h2>
+    <form method="post" action="{{ url_for('unlock') }}" enctype="multipart/form-data" autocomplete="off" class="card p-3 mb-3">
+      <div class="mb-3">
+        <label for="unlock_master_password" class="form-label">Contraseña maestra</label>
+        <div class="input-with-icon w-100">
+          <input type="password" id="unlock_master_password" name="master_password" required autocomplete="off" class="form-control">
+          <button type="button" id="toggle-unlock-btn" class="icon-button" onclick="toggleMasterPasswords()" aria-label="Mostrar u ocultar contraseña">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mb-3">
+        <button type="button" class="btn btn-link p-0" onclick="toggleKeyfile('unlock')">
+          <i class="bi bi-key me-1"></i> Usar keyfile (opcional)
+        </button>
+      </div>
+      <div class="mb-3 d-none" id="keyfile-wrapper-unlock">
+        <label for="keyfile" class="form-label">Keyfile</label>
+        <input type="file" id="keyfile" name="keyfile" class="form-control">
+        <div class="form-text">
+          Solo es necesario si la bóveda se creó usando un keyfile.
+          En ese caso debes elegir aquí exactamente el mismo archivo que usaste al crearla;
+          sin ese archivo correcto (y sin la contraseña maestra) la bóveda no se podrá abrir.
+          Si tu bóveda se creó sin keyfile, deja este campo vacío.
+        </div>
+      </div>
+      <div>
+        <button type="submit" class="btn btn-primary">Desbloquear</button>
+      </div>
+    </form>
+    <p class="mt-2 mb-0">
+      <a href="{{ url_for('recovery') }}" class="link-secondary">¿Has perdido la contraseña maestra? Recuperar bóveda.</a>
+    </p>
+  {% endif %}
+
+  <script>
+    function toggleMasterPasswords() {
+      var ids = ["master_password", "master_password_confirm", "unlock_master_password"];
+      ids.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) {
+          return;
+        }
+        if (el.type === "password") {
+          el.type = "text";
+        } else {
+          el.type = "password";
+        }
+      });
+
+      // actualizar icono y texto principal según el primer campo
+      var mainInput = document.getElementById("master_password") || document.getElementById("unlock_master_password");
+      var btns = [
+        document.getElementById("toggle-master-btn"),
+        document.getElementById("toggle-master-confirm-btn"),
+        document.getElementById("toggle-unlock-btn"),
+      ];
+      var show = !(mainInput && mainInput.type === "text");
+      btns.forEach(function (btn) {
+        if (!btn) return;
+        var icon = btn.querySelector("i");
+        if (icon) {
+          icon.className = show ? "bi bi-eye" : "bi bi-eye-slash";
+        }
+      });
+    }
+
+    function toggleKeyfile(mode) {
+      var id = mode === "create" ? "keyfile-wrapper-create" : "keyfile-wrapper-unlock";
+      var wrapper = document.getElementById(id);
+      if (!wrapper) {
+        return;
+      }
+      if (wrapper.classList.contains("d-none")) {
+        wrapper.classList.remove("d-none");
+      } else {
+        wrapper.classList.add("d-none");
+      }
+    }
+  </script>
+{% endblock %}
