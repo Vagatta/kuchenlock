@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>KuchenLock</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 12px;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b1120;
+        color: #e5e7eb;
+        min-width: 280px;
+        min-height: 180px;
+      }
+      .card {
+        background: #020617;
+        border-radius: 10px;
+        padding: 12px 14px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        border: 1px solid #1f2937;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 4px 0;
+      }
+      .subtitle {
+        font-size: 12px;
+        color: #9ca3af;
+        margin-bottom: 8px;
+      }
+      .status {
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .status-ok {
+        color: #22c55e;
+      }
+      .status-warning {
+        color: #eab308;
+      }
+      .status-error {
+        color: #f97373;
+      }
+      .status-info {
+        color: #60a5fa;
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      label {
+        font-size: 12px;
+      }
+      input[type="password"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #374151;
+        background: #020617;
+        color: #e5e7eb;
+        font-size: 13px;
+      }
+      input[type="password"]:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 1px #2563eb55;
+      }
+      button[type="submit"] {
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: none;
+        font-size: 13px;
+        background: #2563eb;
+        color: #f9fafb;
+        cursor: pointer;
+      }
+      button[type="submit"]:hover {
+        background: #1d4ed8;
+      }
+      .hint {
+        margin-top: 6px;
+        font-size: 11px;
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>KuchenLock</h1>
+      <div class="subtitle">Desbloquear bóveda local</div>
+      <div id="status" class="status status-info">Comprobando estado de la bóveda...</div>
+      <form id="unlock-form">
+        <label for="master-password">Contraseña maestra</label>
+        <input
+          type="password"
+          id="master-password"
+          autocomplete="current-password"
+          placeholder="Introduce tu contraseña maestra"
+        />
+        <button type="submit">Desbloquear bóveda</button>
+      </form>
+      <div class="hint">
+        La contraseña solo se envía a la aplicación local en este equipo (http://127.0.0.1:5000).
+      </div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
