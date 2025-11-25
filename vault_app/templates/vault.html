@@ -197,7 +197,7 @@
           try {
             window.open(url, "_blank");
             if (window.showToast) {
-              showToast("info", "Se ha abierto el navegador para descargar el archivo.");
+              showToast("info", "Se ha abierto tu navegador para completar la descarga.");
             }
           } catch (e) {}
           return;
@@ -206,7 +206,7 @@
         const resp = await fetch(url, { method: "GET", cache: "no-store" });
         if (!resp.ok) {
           if (window.showToast) {
-            showToast("error", "No se pudo descargar el archivo (" + resp.status + ").");
+            showToast("error", "No se ha podido descargar el archivo (código " + resp.status + ").");
           }
           return;
         }
@@ -235,7 +235,7 @@
         }
       } catch (e) {
         if (window.showToast) {
-          showToast("error", "No se pudo iniciar la descarga.");
+          showToast("error", "No se ha podido iniciar la descarga. Inténtalo de nuevo.");
         }
       }
     }
@@ -309,7 +309,7 @@
         .writeText(value)
         .then(function () {
           if (window.showToast) {
-            showToast("success", "Valor copiado al portapapeles.");
+            showToast("success", "Campo copiado al portapapeles.");
           }
         })
         .catch(function () {});
@@ -329,9 +329,9 @@
         }
       } catch (e) {
         if (window.showToast) {
-          showToast("error", "No se pudo copiar la contraseña.");
+          showToast("error", "No se ha podido copiar la contraseña.");
         } else {
-          alert("No se pudo copiar la contraseña.");
+          alert("No se ha podido copiar la contraseña.");
         }
       }
     }

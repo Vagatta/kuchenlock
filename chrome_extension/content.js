@@ -47,7 +47,7 @@ function showVaultLockedBanner() {
   title.style.marginBottom = "4px";
 
   const msg = document.createElement("div");
-  msg.textContent = "La bóveda está bloqueada. Abre la aplicación local y desbloquéala para poder autocompletar credenciales.";
+  msg.textContent = "Tu bóveda de KuchenLock está bloqueada. Abre la aplicación de escritorio y desbloquéala para poder rellenar tus credenciales.";
   msg.style.marginBottom = "8px";
 
   const actions = document.createElement("div");
@@ -117,11 +117,11 @@ function showAutofillPrompt(domain, proposedUser, onAccept, onCancel) {
 
   const msg = document.createElement("div");
   msg.textContent =
-    "Se han encontrado credenciales guardadas para esta web." +
+    "Hemos encontrado credenciales guardadas en tu bóveda de KuchenLock para esta web." +
     "\n" +
     "Dominio: " +
     domain +
-    (proposedUser ? "\nUsuario: " + proposedUser : "");
+    (proposedUser ? "\nCuenta: " + proposedUser : "");
   msg.style.whiteSpace = "pre-line";
   msg.style.marginBottom = "8px";
 
@@ -194,16 +194,16 @@ function showSavePrompt(domain, username, onSave, onNeverAsk) {
 
   const msg = document.createElement("div");
   msg.textContent =
-    "¿Guardar estas credenciales en tu bóveda local de KuchenLock?" +
+    "¿Quieres guardar estas credenciales en tu bóveda de KuchenLock?" +
     "\n" +
     "Dominio: " +
     domain +
-    (username ? "\nUsuario: " + username : "");
+    (username ? "\nCuenta: " + username : "");
   msg.style.whiteSpace = "pre-line";
   msg.style.marginBottom = "8px";
 
   const hint = document.createElement("div");
-  hint.textContent = "Si eliges 'No volver a preguntar', no se volverá a mostrar este aviso para esta cuenta en esta web.";
+  hint.textContent = "Si eliges 'No volver a preguntar', KuchenLock recordará tu elección y no volverá a mostrar este aviso para esta cuenta en esta web.";
   hint.style.fontSize = "11px";
   hint.style.color = "#9ca3af";
   hint.style.marginBottom = "8px";
@@ -256,20 +256,12 @@ function attachToForm(form) {
   if (form.__kuchenlock_hooked) return;
   form.__kuchenlock_hooked = true;
 
-  console.log("[KuchenLock] Hookeando formulario de login en página:", window.location.href);
-
   // Intentar autocompletar desde la bóveda local cuando el usuario enfoca un campo de contraseña
   form.addEventListener(
     "focusin",
     (event) => {
       try {
         const target = event.target;
-        console.log(
-          "[KuchenLock] focusin detectado en elemento",
-          target && target.tagName,
-          "type=",
-          target && target.getAttribute("type")
-        );
 
         if (!target || target.tagName !== "INPUT") return;
 
@@ -288,17 +280,14 @@ function attachToForm(form) {
           (response) => {
             try {
               if (chrome.runtime && chrome.runtime.lastError) {
-                console.warn("[KuchenLock] Error en runtime.sendMessage GET_CREDENTIALS:", chrome.runtime.lastError.message);
+                // Error silencioso en producción; se podría loguear a nivel de extensión si se necesitara
               }
-
-              console.log("[KuchenLock] Respuesta GET_CREDENTIALS:", response);
 
               if (!response || !response.ok || !response.data) {
                 return;
               }
 
               if (response.data && response.data.error === "vault_locked") {
-                console.warn("[KuchenLock] La bóveda está bloqueada, no se puede autocompletar.");
                 showVaultLockedBanner();
                 return;
               }
@@ -326,25 +315,17 @@ function attachToForm(form) {
                     passwordInput.value = entry.password;
                   }
 
-                  console.log(
-                    "[KuchenLock] Autocompletado aplicado desde la bóveda para dominio",
-                    domain
-                  );
                 },
                 () => {
-                  console.log(
-                    "[KuchenLock] Autocompletado cancelado por el usuario para dominio",
-                    domain
-                  );
                 }
               );
             } catch (e) {
-              console.warn("[KuchenLock] Error procesando respuesta de autocompletado", e);
+              // Error silencioso en producción
             }
           }
         );
       } catch (e) {
-        console.warn("[KuchenLock] Error al solicitar autocompletado", e);
+        // Error silencioso en producción
       }
     },
     true
@@ -378,12 +359,10 @@ function attachToForm(form) {
             const neverAskMap = data && data.kuchenlock_neverAsk ? data.kuchenlock_neverAsk : {};
 
             if (neverAskMap[key]) {
-              console.log("[KuchenLock] El usuario eligió no guardar para", key, "- no se pregunta más.");
               return;
             }
 
             if (savedMap[key]) {
-              console.log("[KuchenLock] Credenciales ya guardadas para", key, "- no se vuelve a preguntar.");
               return;
             }
 
@@ -408,14 +387,7 @@ function attachToForm(form) {
                       tags: ["auto"],
                     },
                   },
-                  (response) => {
-                    // Podemos mostrar un pequeño aviso en consola; la UX visual se puede mejorar más adelante.
-                    if (!response || !response.ok) {
-                      console.warn("KuchenLock: error al guardar credenciales", response);
-                    } else {
-                      console.log("KuchenLock: credenciales guardadas", response);
-                    }
-                  }
+                  () => {}
                 );
               },
               () => {
@@ -426,10 +398,10 @@ function attachToForm(form) {
             );
           });
         } catch (storageError) {
-          console.warn("[KuchenLock] Error usando chrome.storage.local", storageError);
+          // Error silencioso en producción
         }
       } catch (e) {
-        console.warn("KuchenLock content script error", e);
+        // Error silencioso en producción
       }
     },
     true
