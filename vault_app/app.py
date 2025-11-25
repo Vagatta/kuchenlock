@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 import smtplib
 from email.message import EmailMessage
+import base64
 
 from flask import (
     Flask,
@@ -20,6 +21,7 @@ from flask import (
     request,
     send_file,
     url_for,
+    jsonify,
 )
 
 from vault.storage import (
@@ -712,6 +714,149 @@ def delete_entry(entry_id: str):
         flash("Entrada eliminada.")
 
     return redirect(url_for("vault_view"))
+
+
+@app.route("/api/unlock", methods=["POST"])
+def api_unlock():
+    global _vault_state, _failed_attempts, _lock_until
+
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "forbidden"}), 403
+
+    now = time.time()
+    if _lock_until is not None and now < _lock_until:
+        remaining = int(_lock_until - now)
+        if remaining < 0:
+            remaining = 0
+        return jsonify({"error": "temporarily_locked", "remaining_seconds": remaining}), 429
+
+    if not VAULT_FILE.exists():
+        return jsonify({"error": "no_vault"}), 400
+
+    try:
+        payload = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return jsonify({"error": "invalid_json"}), 400
+
+    password = (payload.get("password") or "").strip()
+    if not password:
+        return jsonify({"error": "password_required"}), 400
+
+    keyfile_b64 = payload.get("keyfile")
+    keyfile_bytes: bytes | None = None
+    if keyfile_b64:
+        try:
+            keyfile_bytes = base64.b64decode(keyfile_b64)
+        except Exception:
+            return jsonify({"error": "invalid_keyfile"}), 400
+
+    try:
+        _vault_state = open_vault(VAULT_FILE, password, keyfile_bytes)
+    except VaultAuthenticationError:
+        _vault_state = None
+        _failed_attempts += 1
+        if _failed_attempts >= MAX_FAILED_ATTEMPTS:
+            _lock_until = time.time() + LOCK_SECONDS
+            _failed_attempts = 0
+            return (
+                jsonify(
+                    {
+                        "error": "temporarily_locked",
+                        "remaining_seconds": LOCK_SECONDS,
+                    }
+                ),
+                429,
+            )
+        remaining_attempts = MAX_FAILED_ATTEMPTS - _failed_attempts
+        return (
+            jsonify(
+                {
+                    "error": "auth_failed",
+                    "remaining_attempts": remaining_attempts,
+                }
+            ),
+            401,
+        )
+    except Exception:
+        _vault_state = None
+        return jsonify({"error": "open_failed"}), 500
+
+    _failed_attempts = 0
+    _lock_until = None
+    return jsonify({"status": "ok"}), 200
+
+
+@app.route("/api/entries", methods=["GET", "POST"])
+def api_entries():
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "forbidden"}), 403
+
+    if not _is_vault_loaded():
+        return jsonify({"error": "vault_locked"}), 400
+
+    state = _get_vault_state()
+    entries = state.get("entries", [])
+
+    if request.method == "GET":
+        domain = (request.args.get("domain", "") or "").strip().lower()
+        result: list[dict] = []
+        for e in entries:
+            url_val = (e.get("url") or "").strip().lower()
+            service_val = (e.get("service_name") or "").strip().lower()
+            if domain and domain not in url_val and domain not in service_val:
+                continue
+            result.append(
+                {
+                    "id": e.get("id"),
+                    "service_name": e.get("service_name", ""),
+                    "username": e.get("username", ""),
+                    "password": e.get("password", ""),
+                    "url": e.get("url", ""),
+                    "notes": e.get("notes", ""),
+                }
+            )
+        return jsonify({"entries": result})
+
+    try:
+        payload = request.get_json(force=True, silent=False) or {}
+    except Exception:
+        return jsonify({"error": "invalid_json"}), 400
+
+    service_name = (payload.get("service_name") or "").strip()
+    if not service_name:
+        return jsonify({"error": "service_name_required"}), 400
+
+    username = (payload.get("username") or "").strip()
+    password_val = payload.get("password") or ""
+    url_val = (payload.get("url") or "").strip()
+    notes = (payload.get("notes") or "").strip()
+    tags_src = payload.get("tags")
+
+    if isinstance(tags_src, list):
+        tags = [str(t).strip() for t in tags_src if str(t).strip()]
+    elif isinstance(tags_src, str):
+        tags = [t.strip() for t in tags_src.split(",") if t.strip()]
+    else:
+        tags = []
+
+    favorite = bool(payload.get("favorite"))
+
+    entry = {
+        "id": str(uuid.uuid4()),
+        "service_name": service_name,
+        "username": username,
+        "password": password_val,
+        "url": url_val,
+        "notes": notes,
+        "tags": tags,
+        "favorite": favorite,
+        "custom_fields": {},
+    }
+    entries.append(entry)
+    state["entries"] = entries
+    save_vault(state)
+
+    return jsonify({"status": "ok", "entry": entry}), 201
 
 
 @app.route("/lock", methods=["POST"])

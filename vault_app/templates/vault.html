@@ -3,11 +3,11 @@
 {% block content %}
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div class="d-flex flex-wrap align-items-center gap-2">
-      <a href="{{ url_for('download_vault') }}" class="btn btn-outline-secondary btn-sm">Descargar bóveda</a>
+      <a href="{{ url_for('download_vault') }}" class="btn btn-outline-secondary btn-sm" onclick="onDownloadVaultClick(event)">Descargar bóveda</a>
       <a href="{{ url_for('import_vault') }}" class="btn btn-outline-secondary btn-sm">Importar bóveda</a>
       <a href="{{ url_for('import_csv') }}" class="btn btn-outline-secondary btn-sm">Importar CSV</a>
       <a href="{{ url_for('vault_health') }}" class="btn btn-outline-secondary btn-sm">Salud bóveda</a>
-      <a href="{{ url_for('download_recovery_kit') }}" class="btn btn-outline-secondary btn-sm">Recovery kit</a>
+      <a href="{{ url_for('download_recovery_kit') }}" class="btn btn-outline-secondary btn-sm" onclick="onDownloadRecoveryKitClick(event)">Recovery kit</a>
       <button type="button" id="presentation-toggle-btn" class="btn btn-outline-secondary btn-sm" onclick="togglePresentationMode(this)">
         <i class="bi bi-eye-slash me-1"></i> Modo presentación
       </button>
@@ -189,6 +189,66 @@
   <script>
     var PRESENTATION_MODE = false;
     var FILTER_MODE = "{{ filter_mode }}";
+
+    async function triggerDownload(url, suggestedName) {
+      try {
+        // Si estamos dentro de la app de escritorio (pywebview), abrir en el navegador del sistema
+        if (window.pywebview) {
+          try {
+            window.open(url, "_blank");
+            if (window.showToast) {
+              showToast("info", "Se ha abierto el navegador para descargar el archivo.");
+            }
+          } catch (e) {}
+          return;
+        }
+
+        const resp = await fetch(url, { method: "GET", cache: "no-store" });
+        if (!resp.ok) {
+          if (window.showToast) {
+            showToast("error", "No se pudo descargar el archivo (" + resp.status + ").");
+          }
+          return;
+        }
+
+        const blob = await resp.blob();
+        let filename = suggestedName || "download.bin";
+        try {
+          const disp = resp.headers.get("Content-Disposition") || "";
+          const match = /filename="?([^";]+)"?/i.exec(disp);
+          if (match && match[1]) {
+            filename = match[1];
+          }
+        } catch (e) {}
+
+        const urlObj = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = urlObj;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(urlObj);
+
+        if (window.showToast) {
+          showToast("success", "Descarga iniciada: " + filename);
+        }
+      } catch (e) {
+        if (window.showToast) {
+          showToast("error", "No se pudo iniciar la descarga.");
+        }
+      }
+    }
+
+    function onDownloadVaultClick(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      triggerDownload("{{ url_for('download_vault') }}", "vault.kdbx");
+    }
+
+    function onDownloadRecoveryKitClick(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      triggerDownload("{{ url_for('download_recovery_kit') }}", "vault_recovery_kit.zip");
+    }
 
     function confirmDelete(form) {
       var name = (form && form.dataset && form.dataset.service) || "esta entrada";
