@@ -147,26 +147,9 @@ C:\xampp82\htdocs\KuchenLock\vault_app\dist\KuchenLock-Setup.exe
 
 Este instalador copia el contenido de `dist\KuchenLock` a la carpeta de instalación y crea accesos directos.
 
-## 6. Integración con el dashboard PHP (bundle ZIP)
-
-En el proyecto PHP (`proyecto_base`), el script `api/kuchenlock_bundle.php` genera un ZIP con:
-
-- El instalador `KuchenLock-Setup.exe`.
-- El archivo CRX de la extensión (`KuchenLock-Helper.crx`).
-- Un archivo de texto con instrucciones básicas de instalación.
-
-Cada vez que se recompila KuchenLock para producción:
-
-1. Regenerar `KuchenLock.exe` y `KuchenLock-Setup.exe`.
-2. Copiar el `KuchenLock-Setup.exe` nuevo a:
-
-```text
-C:\xampp82\htdocs\proyecto_base\api\KuchenLock-Setup.exe
-```
-
 3. Descargar el ZIP desde el dashboard para instalar en otros equipos.
 
-## 7. Modo producción y depuración
+## 6. Modo producción y depuración
 
 - La app Flask está configurada para ejecutarse con `ENV=production` y `DEBUG=False` cuando se lanza como ejecutable.
 - Los logs de depuración en la extensión y en la app se han reducido al mínimo para evitar ruido en producción.
@@ -174,7 +157,7 @@ C:\xampp82\htdocs\proyecto_base\api\KuchenLock-Setup.exe
   - Volver a activar logs (por ejemplo, habilitando una bandera `DEBUG` en los scripts JavaScript).
   - Ejecutar la app directamente con `python app.py` y revisar la consola.
 
-## 8. Seguridad
+## 7. Seguridad
 
 - La bóveda y las contraseñas se almacenan **localmente** en el equipo del usuario.
 - La protección de los datos depende en gran medida de la **fortaleza de la contraseña maestra**.
@@ -182,7 +165,7 @@ C:\xampp82\htdocs\proyecto_base\api\KuchenLock-Setup.exe
   - Usar una contraseña maestra larga y única.
   - Proteger el acceso físico al equipo.
   - Hacer copias de seguridad periódicas de `vault.kdbx` y del recovery kit.
-
+- Se recomienda eliminar el script que envia un mail automaticamente una copia del recovery kit
 ## 9. Contacto y soporte
 
 Para modificaciones, despliegues adicionales o integración con otros sistemas, revisar el código en `vault_app/` y `chrome_extension/` y ajustar según las necesidades del proyecto.
