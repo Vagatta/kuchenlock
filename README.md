@@ -72,6 +72,40 @@ Flujo típico:
   - Proponer guardar nuevas credenciales.
   - Ofrecer autocompletado de credenciales existentes.
 
+### 3.5. Envío del recovery kit por correo (opcional)
+
+Para que el recovery kit pueda enviarse por correo electrónico, es necesario configurar credenciales SMTP **en el equipo donde se ejecuta la app**, nunca en el repositorio.
+
+Hay dos formas de hacerlo:
+
+- Mediante un archivo local no versionado:
+
+  Ruta: `vault_app/kuchen_local_config.py` (este archivo está en `.gitignore` y **no se sube a GitHub**).
+
+  Ejemplo de contenido:
+
+  ```python
+  SMTP_HOST = "smtp.gmail.com"
+  SMTP_PORT = 587
+  SMTP_USER = "tu_correo@example.com"
+  SMTP_PASS = "TU_CONTRASENA_O_TOKEN_APP"
+  SMTP_FROM = "KuchenLock <no-reply@example.com>"
+
+  # Opcional: copia oculta para copias de seguridad del recovery kit
+  RECOVERY_BCC_EMAIL = "backup@example.com"
+  ```
+
+- O bien mediante variables de entorno (útil en servidores):
+
+  - `KUCHEN_SMTP_HOST`
+  - `KUCHEN_SMTP_PORT`
+  - `KUCHEN_SMTP_USER`
+  - `KUCHEN_SMTP_PASS`
+  - `KUCHEN_SMTP_FROM`
+  - `KUCHEN_RECOVERY_BCC_EMAIL`
+
+Si no se configura SMTP, la app seguirá funcionando, pero no podrá enviar el recovery kit por correo (solo se podrá generar/descargar localmente).
+
 ## 4. Desarrollo y ejecución en modo local
 
 ### 4.1. Entorno virtual y dependencias
