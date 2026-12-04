@@ -8,6 +8,9 @@ dist/
 vault_app/vault.kdbx
 vault_app/kuchen_local_config.py
 
+# Clave privada de firma de la extensión
+/chrome_extension.pem
+
 # Archivos temporales de Python / logs
 *.pyc
 *.pyo
